@@ -132,6 +132,44 @@ h1 span {
   box-shadow: 0 0 0 4px rgba(255, 107, 122, 0.12);
 }
 
+.scoreboard {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.scoreboard__item {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 170px;
+  padding: 9px 12px;
+  border: 1px solid rgba(148, 166, 205, 0.14);
+  border-radius: 10px;
+  background: rgba(5, 12, 25, 0.35);
+}
+
+.scoreboard__item span {
+  color: #8292ae;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.scoreboard__item strong {
+  margin-left: auto;
+  color: #dce6fa;
+  font:
+    800 1rem ui-monospace,
+    monospace;
+  letter-spacing: 0.06em;
+}
+
+.scoreboard__item--best strong {
+  color: #70e6c1;
+}
+
 .field {
   position: relative;
   height: min(390px, 52vw);
@@ -253,6 +291,13 @@ h1 span {
   font-weight: 700;
 }
 
+.game__final-score {
+  margin: -6px 0 18px;
+  color: #70e6c1;
+  font-size: 1.7rem;
+  letter-spacing: -0.04em;
+}
+
 .game__overlay button {
   padding: 13px 22px;
   border: 0;
@@ -317,6 +362,22 @@ kbd {
 
   .field {
     min-height: 250px;
+  }
+
+  .scoreboard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .scoreboard__item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .scoreboard__item strong {
+    margin-left: 0;
   }
 }
 

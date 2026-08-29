@@ -9,7 +9,12 @@ const props = defineProps<{
 }>()
 
 const field = ref<HTMLElement | null>(null)
-const { status, playerBottom, obstacles, start, setFieldWidth } = useGameRuntime(() => props.config)
+const { status, playerBottom, obstacles, score, bestScore, start, setFieldWidth } = useGameRuntime(
+  () => props.config,
+)
+
+const displayedScore = computed(() => Math.floor(score.value / 10))
+const displayedBestScore = computed(() => Math.floor(bestScore.value / 10))
 
 const message = computed(() => {
   if (status.value === 'running') return 'Прыжок — пробел'
@@ -47,6 +52,17 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
       </div>
     </header>
 
+    <div class="scoreboard" aria-label="Результаты забега">
+      <div class="scoreboard__item">
+        <span>{{ status === 'game-over' ? 'Финальный счёт' : 'Текущий счёт' }}</span>
+        <strong>{{ displayedScore.toString().padStart(5, '0') }}</strong>
+      </div>
+      <div class="scoreboard__item scoreboard__item--best">
+        <span>Лучший результат</span>
+        <strong>{{ displayedBestScore.toString().padStart(5, '0') }}</strong>
+      </div>
+    </div>
+
     <div ref="field" class="field" :class="`field--${status}`">
       <div class="sky-glow" aria-hidden="true"></div>
       <div class="cloud cloud--one" aria-hidden="true"></div>
@@ -82,6 +98,9 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 
       <div v-if="status !== 'running'" class="game__overlay">
         <p>{{ message }}</p>
+        <strong v-if="status === 'game-over'" class="game__final-score">
+          {{ displayedScore }} очков
+        </strong>
         <button type="button" @click="start">{{ actionLabel }}</button>
       </div>
     </div>
