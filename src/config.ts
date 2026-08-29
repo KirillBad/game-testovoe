@@ -28,20 +28,36 @@ export const CONFIG_LIMITS = {
   obstacleMaxHeight: [10, 150],
 } as const satisfies Record<keyof GameConfig, readonly [number, number]>
 
+export type ConfigValidationErrorCode =
+  | 'invalid-root'
+  | 'invalid-field'
+  | 'invalid-spawn-interval'
+  | 'invalid-height-range'
+  | 'invalid-json'
+
+export interface ConfigValidationError {
+  code: ConfigValidationErrorCode
+  fields: (keyof GameConfig)[]
+  message: string
+}
+
 export type ConfigValidationResult =
   | { success: true; config: GameConfig }
-  | { success: false; errors: string[] }
+  | { success: false; errors: ConfigValidationError[] }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 export function validateConfig(input: unknown): ConfigValidationResult {
   if (!isRecord(input)) {
-    return { success: false, errors: ['Корень JSON должен быть объектом'] }
+    return {
+      success: false,
+      errors: [{ code: 'invalid-root', fields: [], message: 'Корень JSON должен быть объектом' }],
+    }
   }
 
   const config: GameConfig = { ...DEFAULT_CONFIG }
-  const errors: string[] = []
+  const errors: ConfigValidationError[] = []
 
   for (const key of Object.keys(DEFAULT_CONFIG) as (keyof GameConfig)[]) {
     const value = input[key]
@@ -50,7 +66,11 @@ export function validateConfig(input: unknown): ConfigValidationResult {
 
     const [min, max] = CONFIG_LIMITS[key]
     if (typeof value !== 'number' || !isFinite(value) || value < min || value > max) {
-      errors.push(`${key}: ожидается число от ${min} до ${max}`)
+      errors.push({
+        code: 'invalid-field',
+        fields: [key],
+        message: `${key}: ожидается число от ${min} до ${max}`,
+      })
       continue
     }
 
@@ -58,11 +78,19 @@ export function validateConfig(input: unknown): ConfigValidationResult {
   }
 
   if (config.obstacleSpawnMinMs > config.obstacleSpawnMaxMs) {
-    errors.push('obstacleSpawnMinMs не может быть больше obstacleSpawnMaxMs')
+    errors.push({
+      code: 'invalid-spawn-interval',
+      fields: ['obstacleSpawnMinMs', 'obstacleSpawnMaxMs'],
+      message: 'obstacleSpawnMinMs не может быть больше obstacleSpawnMaxMs',
+    })
   }
 
   if (config.obstacleMinHeight > config.obstacleMaxHeight) {
-    errors.push('obstacleMinHeight не может быть больше obstacleMaxHeight')
+    errors.push({
+      code: 'invalid-height-range',
+      fields: ['obstacleMinHeight', 'obstacleMaxHeight'],
+      message: 'obstacleMinHeight не может быть больше obstacleMaxHeight',
+    })
   }
 
   return errors.length ? { success: false, errors } : { success: true, config }
@@ -72,6 +100,9 @@ export function parseConfigJson(json: string): ConfigValidationResult {
   try {
     return validateConfig(JSON.parse(json) as unknown)
   } catch {
-    return { success: false, errors: ['Файл содержит некорректный JSON'] }
+    return {
+      success: false,
+      errors: [{ code: 'invalid-json', fields: [], message: 'Файл содержит некорректный JSON' }],
+    }
   }
 }

@@ -6,6 +6,8 @@ import {
   DEFAULT_CONFIG,
   parseConfigJson,
   validateConfig,
+  type ConfigValidationError,
+  type ConfigValidationErrorCode,
   type GameConfig,
 } from '@/config'
 
@@ -19,6 +21,7 @@ interface FieldGroup {
   title: string
   description: string
   fields: FieldDefinition[]
+  errorCode?: ConfigValidationErrorCode
 }
 
 const props = defineProps<{
@@ -42,6 +45,7 @@ const groups: FieldGroup[] = [
   {
     title: 'Obstacle Spawn Interval',
     description: 'После изменения следующий интервал рассчитывается заново.',
+    errorCode: 'invalid-spawn-interval',
     fields: [
       { key: 'obstacleSpawnMinMs', label: 'Минимальный интервал', unit: 'ms' },
       { key: 'obstacleSpawnMaxMs', label: 'Максимальный интервал', unit: 'ms' },
@@ -50,6 +54,7 @@ const groups: FieldGroup[] = [
   {
     title: 'Obstacle Height Range',
     description: 'Новые препятствия получают случайную высоту внутри диапазона.',
+    errorCode: 'invalid-height-range',
     fields: [
       { key: 'obstacleMinHeight', label: 'Минимальная высота', unit: 'px' },
       { key: 'obstacleMaxHeight', label: 'Максимальная высота', unit: 'px' },
@@ -63,7 +68,7 @@ const toDraft = (config: GameConfig) =>
   ) as Record<keyof GameConfig, string>
 
 const draft = reactive(toDraft(props.modelValue))
-const errors = ref<string[]>([])
+const errors = ref<ConfigValidationError[]>([])
 const importErrors = ref<string[]>([])
 const importMessage = ref('')
 
@@ -79,20 +84,13 @@ watch(
 )
 
 const fieldError = (key: keyof GameConfig) =>
-  errors.value.find((error) => error.startsWith(`${key}:`))
+  errors.value.find((error) => error.code === 'invalid-field' && error.fields.includes(key))
 
 const fieldDescriptionIds = (key: keyof GameConfig) =>
   fieldError(key) ? `${key}-range ${key}-error` : `${key}-range`
 
-const groupError = (group: FieldGroup) => {
-  if (group.title === 'Obstacle Spawn Interval') {
-    return errors.value.find((error) => error.startsWith('obstacleSpawnMinMs не может'))
-  }
-
-  if (group.title === 'Obstacle Height Range') {
-    return errors.value.find((error) => error.startsWith('obstacleMinHeight не может'))
-  }
-}
+const groupError = (group: FieldGroup) =>
+  group.errorCode ? errors.value.find((error) => error.code === group.errorCode) : undefined
 
 const applyDraft = () => {
   const candidate = Object.fromEntries(
@@ -154,7 +152,7 @@ const importConfig = async (event: Event) => {
     const result = parseConfigJson(await file.text())
 
     if (!result.success) {
-      importErrors.value = result.errors
+      importErrors.value = result.errors.map((error) => error.message)
       return
     }
 
@@ -218,12 +216,14 @@ const importConfig = async (event: Event) => {
             class="field-error"
             role="alert"
           >
-            {{ fieldError(field.key) }}
+            {{ fieldError(field.key)?.message }}
           </span>
         </label>
       </div>
 
-      <p v-if="groupError(group)" class="group-error" role="alert">{{ groupError(group) }}</p>
+      <p v-if="groupError(group)" class="group-error" role="alert">
+        {{ groupError(group)?.message }}
+      </p>
     </div>
 
     <div class="config-panel__footer">
