@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
+import ConfigEditor from '@/components/ConfigEditor.vue'
 import GameField from '@/components/GameField.vue'
-import { DEFAULT_CONFIG } from '@/config'
+import { DEFAULT_CONFIG, type GameConfig } from '@/config'
+
+const activeConfig = ref<GameConfig>({ ...DEFAULT_CONFIG })
 </script>
 
 <template>
@@ -11,6 +16,9 @@ import { DEFAULT_CONFIG } from '@/config'
       <p>Проверьте базовую механику забега. Параметры берутся из Default Configuration.</p>
     </div>
 
-    <GameField :config="DEFAULT_CONFIG" />
+    <div class="workspace">
+      <GameField :config="activeConfig" />
+      <ConfigEditor v-model="activeConfig" />
+    </div>
   </main>
 </template>
