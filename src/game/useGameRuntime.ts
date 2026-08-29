@@ -10,6 +10,11 @@ export interface Obstacle {
   height: number
 }
 
+interface ObstacleSpawnInterval {
+  minMs: number
+  maxMs: number
+}
+
 const PLAYER_X = 56
 const PLAYER_SIZE = 42
 const OBSTACLE_WIDTH = 34
@@ -29,8 +34,7 @@ export function useGameRuntime(config: MaybeRefOrGetter<GameConfig>) {
   let verticalVelocity = 0
   let nextObstacleId = 0
   let timeUntilSpawnMs = 0
-  let scheduledSpawnMinMs = 0
-  let scheduledSpawnMaxMs = 0
+  let scheduledSpawnInterval: ObstacleSpawnInterval | null = null
   let previousFrameTime = 0
   let animationFrameId: number | null = null
 
@@ -56,9 +60,11 @@ export function useGameRuntime(config: MaybeRefOrGetter<GameConfig>) {
   }
 
   const scheduleNextObstacle = (currentConfig: GameConfig) => {
-    scheduledSpawnMinMs = currentConfig.obstacleSpawnMinMs
-    scheduledSpawnMaxMs = currentConfig.obstacleSpawnMaxMs
-    timeUntilSpawnMs = randomBetween(scheduledSpawnMinMs, scheduledSpawnMaxMs)
+    scheduledSpawnInterval = {
+      minMs: currentConfig.obstacleSpawnMinMs,
+      maxMs: currentConfig.obstacleSpawnMaxMs,
+    }
+    timeUntilSpawnMs = randomBetween(scheduledSpawnInterval.minMs, scheduledSpawnInterval.maxMs)
   }
 
   const spawnObstacle = (currentConfig: GameConfig) => {
@@ -74,8 +80,8 @@ export function useGameRuntime(config: MaybeRefOrGetter<GameConfig>) {
     score.value += currentConfig.gameSpeed * deltaSeconds
 
     if (
-      scheduledSpawnMinMs !== currentConfig.obstacleSpawnMinMs ||
-      scheduledSpawnMaxMs !== currentConfig.obstacleSpawnMaxMs
+      scheduledSpawnInterval?.minMs !== currentConfig.obstacleSpawnMinMs ||
+      scheduledSpawnInterval.maxMs !== currentConfig.obstacleSpawnMaxMs
     ) {
       scheduleNextObstacle(currentConfig)
     }
@@ -116,14 +122,21 @@ export function useGameRuntime(config: MaybeRefOrGetter<GameConfig>) {
     }
   }
 
-  const start = () => {
-    stopLoop()
-    status.value = 'running'
+  const clearSession = () => {
     playerBottom.value = 0
     verticalVelocity = 0
     obstacles.value = []
     score.value = 0
     nextObstacleId = 0
+    timeUntilSpawnMs = 0
+    scheduledSpawnInterval = null
+    previousFrameTime = 0
+  }
+
+  const start = () => {
+    stopLoop()
+    clearSession()
+    status.value = 'running'
     scheduleNextObstacle(toValue(config))
     previousFrameTime = performance.now()
     animationFrameId = requestAnimationFrame(runFrame)
@@ -148,17 +161,9 @@ export function useGameRuntime(config: MaybeRefOrGetter<GameConfig>) {
 
   const reset = () => {
     stopLoop()
+    clearSession()
     status.value = 'idle'
-    playerBottom.value = 0
-    obstacles.value = []
-    score.value = 0
     bestScore.value = 0
-    verticalVelocity = 0
-    nextObstacleId = 0
-    timeUntilSpawnMs = 0
-    scheduledSpawnMinMs = 0
-    scheduledSpawnMaxMs = 0
-    previousFrameTime = 0
   }
 
   onMounted(() => window.addEventListener('keydown', handleKeydown))

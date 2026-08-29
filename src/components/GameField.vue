@@ -13,8 +13,9 @@ const { status, playerBottom, obstacles, score, bestScore, start, setFieldWidth 
   () => props.config,
 )
 
-const displayedScore = computed(() => Math.floor(score.value / 10))
-const displayedBestScore = computed(() => Math.floor(bestScore.value / 10))
+const toScorePoints = (distance: number) => Math.floor(distance / 10)
+const displayedScore = computed(() => toScorePoints(score.value))
+const displayedBestScore = computed(() => toScorePoints(bestScore.value))
 
 const message = computed(() => {
   if (status.value === 'running') return 'Прыжок — пробел'
