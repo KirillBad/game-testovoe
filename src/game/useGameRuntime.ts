@@ -2,7 +2,7 @@ import { onBeforeUnmount, onMounted, readonly, ref, toValue, type MaybeRefOrGett
 
 import type { GameConfig } from '@/config'
 
-export type GameStatus = 'idle' | 'running' | 'game-over'
+export type GameStatus = 'idle' | 'running' | 'paused' | 'game-over'
 
 export interface Obstacle {
   id: number
@@ -142,6 +142,21 @@ export function useGameRuntime(config: MaybeRefOrGetter<GameConfig>) {
     animationFrameId = requestAnimationFrame(runFrame)
   }
 
+  const pause = () => {
+    if (status.value !== 'running') return
+
+    status.value = 'paused'
+    stopLoop()
+  }
+
+  const resume = () => {
+    if (status.value !== 'paused') return
+
+    status.value = 'running'
+    previousFrameTime = performance.now()
+    animationFrameId = requestAnimationFrame(runFrame)
+  }
+
   const jump = () => {
     if (status.value !== 'running' || playerBottom.value !== 0) return
 
@@ -189,6 +204,8 @@ export function useGameRuntime(config: MaybeRefOrGetter<GameConfig>) {
     score: readonly(score),
     bestScore: readonly(bestScore),
     start,
+    pause,
+    resume,
     jump,
     setFieldWidth,
   }
