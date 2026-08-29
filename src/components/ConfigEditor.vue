@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 
-import { CONFIG_LIMITS, DEFAULT_CONFIG, validateConfig, type GameConfig } from '@/config'
+import {
+  CONFIG_LIMITS,
+  DEFAULT_CONFIG,
+  parseConfigJson,
+  validateConfig,
+  type GameConfig,
+} from '@/config'
 
 interface FieldDefinition {
   key: keyof GameConfig
@@ -58,6 +64,8 @@ const toDraft = (config: GameConfig) =>
 
 const draft = reactive(toDraft(props.modelValue))
 const errors = ref<string[]>([])
+const importErrors = ref<string[]>([])
+const importMessage = ref('')
 
 const syncDraft = (config: GameConfig) => {
   for (const key of Object.keys(DEFAULT_CONFIG) as (keyof GameConfig)[]) {
@@ -112,6 +120,47 @@ const restoreDefaults = () => {
   errors.value = []
   emit('update:modelValue', defaultConfig)
 }
+
+const exportConfig = () => {
+  const contents = JSON.stringify(props.modelValue, null, 2)
+  const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }))
+  const link = document.createElement('a')
+
+  link.href = url
+  link.download = 'game-configuration.json'
+  link.click()
+  URL.revokeObjectURL(url)
+  importErrors.value = []
+  importMessage.value = 'Game Configuration экспортирована'
+}
+
+const importConfig = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+
+  importErrors.value = []
+  importMessage.value = ''
+
+  if (!file) return
+
+  try {
+    const result = parseConfigJson(await file.text())
+
+    if (!result.success) {
+      importErrors.value = result.errors
+      return
+    }
+
+    syncDraft(result.config)
+    errors.value = []
+    emit('update:modelValue', result.config)
+    importMessage.value = `Файл «${file.name}» применён`
+  } catch {
+    importErrors.value = ['Не удалось прочитать выбранный файл']
+  } finally {
+    input.value = ''
+  }
+}
 </script>
 
 <template>
@@ -162,9 +211,26 @@ const restoreDefaults = () => {
 
     <div class="config-panel__footer">
       <p>Корректные изменения применяются без перезагрузки страницы.</p>
-      <button type="button" class="button button--secondary" @click="restoreDefaults">
+      <div class="config-actions">
+        <button type="button" class="button button--secondary" @click="exportConfig">
+          Экспорт JSON
+        </button>
+        <label class="button button--secondary file-button">
+          Импорт JSON
+          <input type="file" accept="application/json,.json" @change="importConfig" />
+        </label>
+      </div>
+      <button type="button" class="button button--ghost" @click="restoreDefaults">
         Восстановить Default Configuration
       </button>
+
+      <p v-if="importMessage" class="import-message" role="status">{{ importMessage }}</p>
+      <div v-if="importErrors.length" class="import-errors" role="alert">
+        <strong>Конфигурация не импортирована</strong>
+        <ul>
+          <li v-for="error in importErrors" :key="error">{{ error }}</li>
+        </ul>
+      </div>
     </div>
   </section>
 </template>

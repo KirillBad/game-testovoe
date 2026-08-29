@@ -262,6 +262,69 @@ h1 span {
   color: white;
 }
 
+.button--ghost {
+  min-height: auto;
+  padding: 6px;
+  color: #7f90ad;
+  background: transparent;
+  font-size: 0.72rem;
+}
+
+.button--ghost:hover {
+  color: #dbe5f8;
+}
+
+.config-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.file-button {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.file-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.file-button:focus-within {
+  outline: 3px solid #70e6c1;
+  outline-offset: 3px;
+}
+
+.import-message {
+  color: #70e6c1 !important;
+}
+
+.import-errors {
+  padding: 12px;
+  border: 1px solid rgba(255, 107, 122, 0.24);
+  border-radius: 10px;
+  color: #ff9ca5;
+  background: rgba(255, 107, 122, 0.07);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.import-errors strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.import-errors ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
 .button:focus-visible {
   outline: 3px solid #70e6c1;
   outline-offset: 3px;
