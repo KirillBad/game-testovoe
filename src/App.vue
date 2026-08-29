@@ -13,7 +13,7 @@ const activeConfig = ref<GameConfig>({ ...DEFAULT_CONFIG })
     <div class="page-heading">
       <p class="eyebrow">Game mechanics laboratory</p>
       <h1>Runner <span>configurator</span></h1>
-      <p>Проверьте базовую механику забега. Параметры берутся из Default Configuration.</p>
+      <p>Меняйте Game Configuration в реальном времени, запускайте забег и делитесь JSON-файлом.</p>
     </div>
 
     <div class="workspace">

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-
 import type { GameConfig } from '@/config'
 import { GAME_DIMENSIONS, useGameRuntime } from '@/game/useGameRuntime'
 

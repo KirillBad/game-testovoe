@@ -151,6 +151,16 @@ export function useGameRuntime(config: MaybeRefOrGetter<GameConfig>) {
   const handleKeydown = (event: KeyboardEvent) => {
     if (event.code !== 'Space' || status.value !== 'running') return
 
+    const target = event.target
+    if (
+      target instanceof Element &&
+      target.closest(
+        'input, textarea, select, button, a, [contenteditable="true"], [role="button"]',
+      )
+    ) {
+      return
+    }
+
     event.preventDefault()
     if (!event.repeat) jump()
   }

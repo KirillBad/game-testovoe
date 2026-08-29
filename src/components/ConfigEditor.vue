@@ -81,6 +81,9 @@ watch(
 const fieldError = (key: keyof GameConfig) =>
   errors.value.find((error) => error.startsWith(`${key}:`))
 
+const fieldDescriptionIds = (key: keyof GameConfig) =>
+  fieldError(key) ? `${key}-range ${key}-error` : `${key}-range`
+
 const groupError = (group: FieldGroup) => {
   if (group.title === 'Obstacle Spawn Interval') {
     return errors.value.find((error) => error.startsWith('obstacleSpawnMinMs не может'))
@@ -111,6 +114,8 @@ const applyDraft = () => {
 
 const updateField = (key: keyof GameConfig, event: Event) => {
   draft[key] = (event.target as HTMLInputElement).value
+  importErrors.value = []
+  importMessage.value = ''
   applyDraft()
 }
 
@@ -118,6 +123,8 @@ const restoreDefaults = () => {
   const defaultConfig = { ...DEFAULT_CONFIG }
   syncDraft(defaultConfig)
   errors.value = []
+  importErrors.value = []
+  importMessage.value = ''
   emit('update:modelValue', defaultConfig)
 }
 
@@ -170,7 +177,12 @@ const importConfig = async (event: Event) => {
         <p class="eyebrow">Live controls</p>
         <h2 id="config-heading">Game Configuration</h2>
       </div>
-      <span class="config-panel__state" :class="{ 'config-panel__state--error': errors.length }">
+      <span
+        class="config-panel__state"
+        :class="{ 'config-panel__state--error': errors.length }"
+        role="status"
+        aria-live="polite"
+      >
         {{ errors.length ? 'Есть ошибки' : 'Применено' }}
       </span>
     </header>
@@ -192,7 +204,7 @@ const importConfig = async (event: Event) => {
               :max="CONFIG_LIMITS[field.key][1]"
               step="1"
               :aria-invalid="Boolean(fieldError(field.key))"
-              :aria-describedby="`${field.key}-range ${field.key}-error`"
+              :aria-describedby="fieldDescriptionIds(field.key)"
               @input="updateField(field.key, $event)"
             />
             <span>{{ field.unit }}</span>
@@ -200,7 +212,12 @@ const importConfig = async (event: Event) => {
           <small :id="`${field.key}-range`">
             {{ CONFIG_LIMITS[field.key][0] }}–{{ CONFIG_LIMITS[field.key][1] }}
           </small>
-          <span v-if="fieldError(field.key)" :id="`${field.key}-error`" class="field-error">
+          <span
+            v-if="fieldError(field.key)"
+            :id="`${field.key}-error`"
+            class="field-error"
+            role="alert"
+          >
             {{ fieldError(field.key) }}
           </span>
         </label>
